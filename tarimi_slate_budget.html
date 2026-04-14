@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TARIMI — Slate NYC Budget Calculator</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f5f5f3; color: #1a1a1a; min-height: 100vh; padding: 2rem 1rem; }
+  .page { max-width: 780px; margin: 0 auto; }
+  h1 { font-size: 22px; font-weight: 500; margin-bottom: 4px; }
+  .subtitle { font-size: 14px; color: #666; margin-bottom: 2rem; }
+  .section-label { font-size: 11px; color: #888; text-transform: uppercase; letter-spacing: 0.06em; margin: 0 0 8px; font-weight: 500; }
+  .divider { height: 0.5px; background: #e0e0e0; margin: 1.5rem 0; }
+  .line-card { background: #fff; border: 0.5px solid #e0e0e0; border-radius: 12px; overflow: hidden; margin-bottom: 0.75rem; }
+  .editable-table { width: 100%; border-collapse: collapse; }
+  .editable-table th { font-size: 11px; color: #888; font-weight: 500; text-align: left; padding: 7px 12px; border-bottom: 0.5px solid #e0e0e0; background: #fafafa; }
+  .editable-table th:not(:first-child) { text-align: right; }
+  .editable-table td { font-size: 13px; padding: 7px 12px; border-bottom: 0.5px solid #f0f0f0; color: #1a1a1a; vertical-align: middle; }
+  .editable-table tbody tr:last-child td { border-bottom: none; }
+  .editable-table td:not(:first-child) { text-align: right; }
+  .name-input { background: transparent; border: none; border-bottom: 0.5px solid transparent; font-size: 13px; color: #1a1a1a; width: 100%; padding: 2px 0; outline: none; font-family: inherit; min-width: 80px; }
+  .name-input:focus { border-bottom-color: #aaa; }
+  .num-input { width: 72px; background: #f5f5f5; border: 0.5px solid #ddd; border-radius: 6px; padding: 3px 6px; font-size: 12px; color: #1a1a1a; text-align: right; font-family: inherit; }
+  .num-input:focus { outline: none; border-color: #999; }
+  .del-btn { background: none; border: none; cursor: pointer; color: #aaa; font-size: 13px; padding: 0 2px; line-height: 1; }
+  .del-btn:hover { color: #e24b4a; }
+  .add-btn { background: none; border: 0.5px dashed #ccc; border-radius: 8px; color: #888; font-size: 12px; padding: 7px 14px; cursor: pointer; width: 100%; text-align: left; margin-top: 6px; font-family: inherit; }
+  .add-btn:hover { background: #f5f5f5; color: #333; }
+  .tier-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; display: inline-block; margin-right: 6px; }
+  .range-wrap { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+  .range-wrap input[type=range] { width: 70px; accent-color: #378ADD; }
+  .summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 8px; margin-bottom: 1rem; }
+  .metric { background: #f5f5f3; border-radius: 8px; padding: 12px 14px; }
+  .metric-label { font-size: 11px; color: #888; margin: 0 0 4px; }
+  .metric-value { font-size: 20px; font-weight: 500; }
+  .profit-bar-wrap { height: 8px; background: #ebebeb; border-radius: 4px; overflow: hidden; margin: 8px 0 4px; }
+  .profit-bar-fill { height: 100%; border-radius: 4px; transition: width 0.2s, background 0.2s; background: #e24b4a; }
+  .profit-label { font-size: 11px; color: #888; display: flex; justify-content: space-between; }
+  .foot-row { background: #fafafa; }
+  .foot-row td { font-size: 12px; color: #888; padding: 8px 12px; border-top: 0.5px solid #e0e0e0; }
+  .foot-val { font-size: 13px !important; font-weight: 500 !important; color: #1a1a1a !important; text-align: right; }
+  .summary-card { background: #fff; border: 0.5px solid #e0e0e0; border-radius: 12px; padding: 14px 16px; }
+  input[type=range] { accent-color: #378ADD; }
+  @media (max-width: 520px) {
+    .summary-grid { grid-template-columns: 1fr 1fr; }
+    .num-input { width: 56px; }
+    .range-wrap input[type=range] { width: 50px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>TARIMI — Slate NYC</h1>
+  <p class="subtitle">Event budget calculator · Friday night · June</p>
+
+  <!-- COSTS -->
+  <p class="section-label">Costs</p>
+  <div class="line-card">
+    <table class="editable-table">
+      <thead>
+        <tr>
+          <th>Item</th>
+          <th>Min</th>
+          <th>Max</th>
+          <th>Working est.</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="cost-body"></tbody>
+      <tfoot class="foot-row">
+        <tr>
+          <td>Total costs</td>
+          <td class="foot-val" id="cost-min-total">—</td>
+          <td class="foot-val" id="cost-max-total">—</td>
+          <td class="foot-val" id="cost-mid-total">—</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  <button class="add-btn" id="add-cost-btn">+ Add cost item</button>
+
+  <div class="divider"></div>
+
+  <!-- TICKET TIERS -->
+  <p class="section-label">Ticket tiers</p>
+  <div class="line-card">
+    <table class="editable-table">
+      <thead>
+        <tr>
+          <th>Tier</th>
+          <th>Price</th>
+          <th>Qty</th>
+          <th>Sold %</th>
+          <th>Revenue</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="tier-body"></tbody>
+      <tfoot class="foot-row">
+        <tr>
+          <td colspan="2">Total tickets</td>
+          <td class="foot-val" id="total-qty">—</td>
+          <td></td>
+          <td class="foot-val" id="total-tix-rev">—</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  <button class="add-btn" id="add-tier-btn">+ Add ticket tier</button>
+
+  <div class="divider"></div>
+
+  <!-- SPONSORSHIP -->
+  <p class="section-label">Sponsorship</p>
+  <div class="line-card">
+    <table class="editable-table">
+      <thead>
+        <tr>
+          <th>Package</th>
+          <th>Amount</th>
+          <th>Confirmed?</th>
+          <th>Revenue</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody id="sponsor-body"></tbody>
+      <tfoot class="foot-row">
+        <tr>
+          <td colspan="3">Sponsor total</td>
+          <td class="foot-val" id="total-sponsor-rev">—</td>
+          <td></td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  <button class="add-btn" id="add-sponsor-btn">+ Add sponsor</button>
+
+  <div class="divider"></div>
+
+  <!-- SUMMARY -->
+  <p class="section-label">Summary</p>
+  <div class="summary-grid">
+    <div class="metric">
+      <p class="metric-label">Total revenue</p>
+      <p class="metric-value" id="sum-rev" style="color:#1D9E75;">—</p>
+    </div>
+    <div class="metric">
+      <p class="metric-label">Total costs</p>
+      <p class="metric-value" id="sum-cost">—</p>
+    </div>
+    <div class="metric">
+      <p class="metric-label">Net</p>
+      <p class="metric-value" id="sum-net">—</p>
+    </div>
+  </div>
+  <div class="summary-card">
+    <div class="profit-bar-wrap"><div class="profit-bar-fill" id="profit-bar"></div></div>
+    <div class="profit-label"><span id="bar-rev-label">$0</span><span id="bar-cost-label">—</span></div>
+    <p style="font-size:11px;color:#888;margin-top:6px;">Revenue vs. working cost estimate</p>
+  </div>
+
+</div>
+
+<script>
+const fmt = n => '$' + Math.round(n).toLocaleString();
+const COLORS = ['#1D9E75','#378ADD','#7F77DD','#D85A30','#BA7517','#D4537E','#639922','#E24B4A'];
+
+let costs = [
+  { name: 'Bar minimum',        min: 10000, max: 20000, mid: 15000 },
+  { name: 'Floor manager',      min: 500,   max: 500,   mid: 500   },
+  { name: 'Production manager', min: 1000,  max: 1000,  mid: 1000  },
+  { name: 'AV',                 min: 1000,  max: 2000,  mid: 1500  },
+  { name: 'Special effects',    min: 1000,  max: 2000,  mid: 1500  },
+  { name: 'Marketing',          min: 1000,  max: 1000,  mid: 1000  },
+];
+
+let tiers = [
+  { name: 'Early bird', color: COLORS[0], price: 20,  qty: 50,  sold: 100 },
+  { name: 'General',    color: COLORS[1], price: 35,  qty: 150, sold: 80  },
+  { name: 'VIP',        color: COLORS[2], price: 75,  qty: 40,  sold: 60  },
+  { name: 'Table',      color: COLORS[3], price: 300, qty: 10,  sold: 50  },
+];
+
+let sponsors = [
+  { name: 'Title sponsor',    amount: 3000, confirmed: true  },
+  { name: 'Drink sponsor',    amount: 1500, confirmed: false },
+  { name: 'Brand activation', amount: 1000, confirmed: false },
+];
+
+function buildCosts() {
+  const tbody = document.getElementById('cost-body');
+  tbody.innerHTML = '';
+  costs.forEach((c, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input class="name-input" type="text" value="${c.name}" data-i="${i}" placeholder="Item name"></td>
+      <td><input class="num-input" type="number" min="0" value="${c.min}" data-i="${i}" data-field="min"></td>
+      <td><input class="num-input" type="number" min="0" value="${c.max}" data-i="${i}" data-field="max"></td>
+      <td>
+        <div class="range-wrap">
+          <input type="range" min="${c.min}" max="${c.max}" step="100" value="${c.mid}" data-i="${i}">
+          <span style="font-size:12px;min-width:50px;text-align:right;" id="cost-mid-${i}">${fmt(c.mid)}</span>
+        </div>
+      </td>
+      <td><button class="del-btn" data-i="${i}" data-section="cost">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll('.name-input').forEach(inp => inp.addEventListener('input', e => { costs[+e.target.dataset.i].name = e.target.value; }));
+  tbody.querySelectorAll('input[type=number]').forEach(inp => {
+    inp.addEventListener('input', e => {
+      const i = +e.target.dataset.i, f = e.target.dataset.field;
+      costs[i][f] = +e.target.value;
+      const slider = tbody.querySelector(`input[type=range][data-i="${i}"]`);
+      if (slider) { slider.min = costs[i].min; slider.max = costs[i].max; costs[i].mid = Math.min(Math.max(costs[i].mid, costs[i].min), costs[i].max); slider.value = costs[i].mid; document.getElementById(`cost-mid-${i}`).textContent = fmt(costs[i].mid); }
+      update();
+    });
+  });
+  tbody.querySelectorAll('input[type=range]').forEach(inp => {
+    inp.addEventListener('input', e => { const i = +e.target.dataset.i; costs[i].mid = +e.target.value; document.getElementById(`cost-mid-${i}`).textContent = fmt(+e.target.value); update(); });
+  });
+  tbody.querySelectorAll('.del-btn').forEach(btn => btn.addEventListener('click', e => { costs.splice(+e.target.dataset.i, 1); buildCosts(); update(); }));
+  update();
+}
+
+function buildTiers() {
+  const tbody = document.getElementById('tier-body');
+  tbody.innerHTML = '';
+  tiers.forEach((t, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><div style="display:flex;align-items:center;"><span class="tier-dot" style="background:${t.color}"></span><input class="name-input" type="text" value="${t.name}" data-i="${i}" placeholder="Tier name" style="min-width:70px;"></div></td>
+      <td><input class="num-input" type="number" min="0" value="${t.price}" data-i="${i}" data-field="price"></td>
+      <td><input class="num-input" type="number" min="0" value="${t.qty}" data-i="${i}" data-field="qty"></td>
+      <td><div class="range-wrap"><input type="range" min="0" max="100" step="5" value="${t.sold}" data-i="${i}"><span style="font-size:12px;min-width:28px;" id="sold-pct-${i}">${t.sold}%</span></div></td>
+      <td id="tier-rev-${i}" style="font-weight:500;"></td>
+      <td><button class="del-btn" data-i="${i}">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll('.name-input').forEach(inp => inp.addEventListener('input', e => { tiers[+e.target.dataset.i].name = e.target.value; }));
+  tbody.querySelectorAll('input[type=number]').forEach(inp => { inp.addEventListener('input', e => { tiers[+e.target.dataset.i][e.target.dataset.field] = +e.target.value; update(); }); });
+  tbody.querySelectorAll('input[type=range]').forEach(inp => { inp.addEventListener('input', e => { const i = +e.target.dataset.i; tiers[i].sold = +e.target.value; document.getElementById(`sold-pct-${i}`).textContent = e.target.value + '%'; update(); }); });
+  tbody.querySelectorAll('.del-btn').forEach(btn => btn.addEventListener('click', e => { tiers.splice(+e.target.dataset.i, 1); buildTiers(); update(); }));
+  update();
+}
+
+function buildSponsors() {
+  const tbody = document.getElementById('sponsor-body');
+  tbody.innerHTML = '';
+  sponsors.forEach((s, i) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><input class="name-input" type="text" value="${s.name}" data-i="${i}" placeholder="Package name"></td>
+      <td><input class="num-input" type="number" min="0" value="${s.amount}" data-i="${i}"></td>
+      <td style="text-align:right;"><label style="display:flex;align-items:center;justify-content:flex-end;gap:6px;cursor:pointer;font-size:12px;color:#888;"><input type="checkbox" ${s.confirmed ? 'checked' : ''} data-i="${i}" style="width:14px;height:14px;"><span id="confirm-label-${i}">${s.confirmed ? 'Yes' : 'No'}</span></label></td>
+      <td id="sponsor-rev-${i}" style="font-weight:500;"></td>
+      <td><button class="del-btn" data-i="${i}">✕</button></td>
+    `;
+    tbody.appendChild(tr);
+  });
+  tbody.querySelectorAll('.name-input').forEach(inp => inp.addEventListener('input', e => { sponsors[+e.target.dataset.i].name = e.target.value; }));
+  tbody.querySelectorAll('input[type=number]').forEach(inp => { inp.addEventListener('input', e => { sponsors[+e.target.dataset.i].amount = +e.target.value; update(); }); });
+  tbody.querySelectorAll('input[type=checkbox]').forEach(cb => { cb.addEventListener('change', e => { const i = +e.target.dataset.i; sponsors[i].confirmed = e.target.checked; document.getElementById(`confirm-label-${i}`).textContent = e.target.checked ? 'Yes' : 'No'; update(); }); });
+  tbody.querySelectorAll('.del-btn').forEach(btn => btn.addEventListener('click', e => { sponsors.splice(+e.target.dataset.i, 1); buildSponsors(); update(); }));
+  update();
+}
+
+function update() {
+  let costMin = 0, costMax = 0, costMid = 0;
+  costs.forEach(c => { costMin += c.min; costMax += c.max; costMid += c.mid; });
+  document.getElementById('cost-min-total').textContent = fmt(costMin);
+  document.getElementById('cost-max-total').textContent = fmt(costMax);
+  document.getElementById('cost-mid-total').textContent = fmt(costMid);
+
+  let totalQty = 0, totalTixRev = 0;
+  tiers.forEach((t, i) => {
+    const sold = Math.round(t.qty * t.sold / 100);
+    const rev = sold * t.price;
+    totalQty += t.qty; totalTixRev += rev;
+    const el = document.getElementById(`tier-rev-${i}`);
+    if (el) el.textContent = fmt(rev);
+  });
+  document.getElementById('total-qty').textContent = totalQty;
+  document.getElementById('total-tix-rev').textContent = fmt(totalTixRev);
+
+  let totalSponsor = 0;
+  sponsors.forEach((s, i) => {
+    const rev = s.confirmed ? s.amount : 0; totalSponsor += rev;
+    const el = document.getElementById(`sponsor-rev-${i}`);
+    if (el) el.textContent = s.confirmed ? fmt(s.amount) : '—';
+  });
+  document.getElementById('total-sponsor-rev').textContent = fmt(totalSponsor);
+
+  const totalRev = totalTixRev + totalSponsor;
+  const net = totalRev - costMid;
+  document.getElementById('sum-rev').textContent = fmt(totalRev);
+  document.getElementById('sum-cost').textContent = fmt(costMid);
+  const netEl = document.getElementById('sum-net');
+  netEl.textContent = (net >= 0 ? '+' : '') + fmt(net);
+  netEl.style.color = net >= 0 ? '#1D9E75' : '#E24B4A';
+
+  const pct = Math.min(100, Math.max(0, costMid > 0 ? (totalRev / costMid) * 100 : 0));
+  const bar = document.getElementById('profit-bar');
+  bar.style.width = pct + '%';
+  bar.style.background = net >= 0 ? '#1D9E75' : '#E24B4A';
+  document.getElementById('bar-rev-label').textContent = fmt(totalRev);
+  document.getElementById('bar-cost-label').textContent = 'Break-even: ' + fmt(costMid);
+}
+
+document.getElementById('add-cost-btn').addEventListener('click', () => { costs.push({ name: 'New item', min: 0, max: 0, mid: 0 }); buildCosts(); });
+document.getElementById('add-tier-btn').addEventListener('click', () => { tiers.push({ name: 'New tier', color: COLORS[tiers.length % COLORS.length], price: 0, qty: 0, sold: 0 }); buildTiers(); });
+document.getElementById('add-sponsor-btn').addEventListener('click', () => { sponsors.push({ name: 'New sponsor', amount: 0, confirmed: false }); buildSponsors(); });
+
+buildCosts();
+buildTiers();
+buildSponsors();
+</script>
+</body>
+</html>
